@@ -1,5 +1,5 @@
 // Offline support: serve the app from cache when there is no signal.
-const CACHE = 'ironlog-v1';
+const CACHE = 'ironlog-v2';
 const SHELL = ['./', './index.html', './config.js', './manifest.json', './icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
