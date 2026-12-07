@@ -193,6 +193,26 @@ nav.tabs button.on{color:var(--accent)}
 .empty{text-align:center;padding:24px 12px}
 .empty h2{margin-bottom:6px}
 textarea.f{min-height:80px;resize:vertical}
+/* ranks */
+:root{--sil:light-dark(#dedbd3,#262a32)}
+.rank-hero{border-color:color-mix(in srgb,var(--c) 55%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--c) 16%,var(--panel)),var(--panel) 60%)}
+.rank-hero .rk{font:800 44px/1 var(--hf);color:var(--c)}
+.tr{height:10px;background:var(--empty);border-radius:5px;overflow:hidden}.tr i{display:block;height:100%;border-radius:5px;background:var(--c)}
+svg.body{width:100%;height:auto;max-height:420px;display:block}
+svg.body .mu{stroke:var(--panel);stroke-width:1.5;cursor:pointer;transition:opacity .15s}
+svg.body .mu.on{stroke:var(--ink);stroke-width:2.5}
+svg.body:has(.mu.on) .mu:not(.on){opacity:.45}
+.gem{flex:none;display:block}
+.pw{animation:pw 1.8s ease-in-out infinite}
+@keyframes pw{50%{filter:drop-shadow(0 0 6px #ff2e63) brightness(1.15)}}
+.tiers{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;margin-top:10px;font-size:13px;color:var(--mute)}
+.tiers span{display:inline-flex;align-items:center;gap:4px}
+.mdet{margin-top:12px;padding:14px;border-radius:14px;background:var(--panel2)}
+.mlist{padding:6px 14px}
+.mrow{display:grid;grid-template-columns:22px minmax(0,6.5em) minmax(0,1fr) 5.2em;gap:10px;align-items:center;width:100%;min-height:46px;text-align:left;border-bottom:1px solid var(--line);font-size:15px}
+.mrow:last-child{border-bottom:0}.mrow .mn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mrow b{text-align:right;font-size:14px}
+.how{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--panel2);font-size:14px;color:var(--mute)}
+.how summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:28px}
 /* per-exercise unit switch */
 .useg{display:inline-flex;background:var(--panel2);border-radius:10px;padding:3px;flex:none;align-self:center}
 .useg button{min-width:40px;min-height:36px;border-radius:8px;font-size:14px;font-weight:700;color:var(--mute)}
@@ -334,7 +354,7 @@ async function hashPw(pw,salt){
 
 /* ---------- state ---------- */
 const S={u:null,acct:null,logs:{},tab:'today',date:today(),draft:null,sheet:null,edit:null,pick:null,confirm:null,
- wt:{},onb:null,ob:null,wrange:'month',hy:new Date().getFullYear(),hm:new Date().getMonth(),hmode:'year',sel:null,prog:null,metric:'top',authMode:'login'};
+ wt:{},msel:null,onb:null,ob:null,wrange:'month',hy:new Date().getFullYear(),hm:new Date().getMonth(),hmode:'year',sel:null,prog:null,metric:'top',authMode:'login'};
 const routineById=id=>S.acct.routines.find(r=>r.id===id);
 const heatOf=e=>{const r=routineById(e.r);return r?(r.heat||r.color):'#94a3b8'};
 const unit=()=>S.acct.settings.unit||'kg';
@@ -601,10 +621,103 @@ function exHistory(name){
   out.push({d,sets,top,e1,vol,reps})}
  return out;
 }
-function vProgress(){
+/* ---------- strength ranks ---------- */
+const TIERS=[{n:'Iron',c:'#7c8089',t:0},{n:'Bronze',c:'#c07a45',t:.25},{n:'Silver',c:'#b9c3ce',t:.4},{n:'Gold',c:'#f2b705',t:.55},{n:'Platinum',c:'#2ec4b6',t:.7},{n:'Diamond',c:'#4f86ff',t:.85},{n:'Power',c:'#ff2e63',t:1}];
+const GATE={5:6,6:12};            // sessions needed for Diamond / Power on a muscle
+const GATE_ALL={5:30,6:60};       // check-ins needed for overall Diamond / Power
+// [key, label, standard]: best effective 1-rep max ÷ bodyweight that counts as Power
+const MUSCLES=[['chest','Chest',1.5],['back','Back',1.3],['shoulders','Shoulders',1.0],['traps','Traps',2.0],['biceps','Biceps',.75],['triceps','Triceps',.65],['forearms','Forearms',.7],['abs','Abs & core',1.0],['quads','Quads',2.0],['hamstrings','Hamstrings',1.8],['glutes','Glutes',2.5],['calves','Calves',2.0]];
+const CAT2M={'Chest':'chest','Back':'back','Shoulders':'shoulders','Traps & Neck':'traps','Biceps':'biceps','Triceps':'triceps','Forearms & Grip':'forearms','Quads':'quads','Hamstrings':'hamstrings','Glutes & Hips':'glutes','Calves':'calves','Core & Abs':'abs'};
+const M2CAT=Object.fromEntries(Object.entries(CAT2M).map(([c,m])=>[m,c]));
+const EXCAT={};ALL.forEach(x=>EXCAT[x.n]=x.c);
+const KW=[[/leg curl|hamstring|nordic|romanian|rdl|stiff-leg|glute-ham|good morning|sled pull|sled drag/i,'hamstrings'],[/calf|tibialis/i,'calves'],[/hip thrust|glute|bridge|abduction|frog pump|swing/i,'glutes'],[/squat|leg press|lunge|step-up|leg extension|sled push|pistol/i,'quads'],[/close-grip bench|tricep|pushdown|skull|kickback|dip|jm press/i,'triceps'],[/bench|chest|fly|push-up|pec|planche|crossover/i,'chest'],[/shrug|clean|snatch|high pull/i,'traps'],[/curl/i,'biceps'],[/wrist|grip|farmer|carry|hang|pinch/i,'forearms'],[/row|pull-up|chin-up|pulldown|\blats?\b|muscle-up|lever|deadlift|atlas|tire flip|yoke/i,'back'],[/press|raise|jerk|thruster|handstand|delt|face pull|overhead/i,'shoulders'],[/crunch|plank|sit-up|\babs?\b|core|leg raise|knee raise|toes-to-bar|v-up|hollow|dead bug|twist|pallof|woodchop|l-sit|dragon flag|windshield|turkish|windmill|halo|mountain|rollout|side bend|vacuum/i,'abs']];
+function muscleOf(n){const c=EXCAT[n];if(c&&CAT2M[c])return CAT2M[c];if(c==='Cardio'||c==='Mobility & Stretching')return null;for(const[r,m]of KW)if(r.test(n))return m;return null}
+// bodyweight exercises: share of bodyweight moved
+const BWX=[[/muscle-up/i,.9],[/pull-up|chin-up|front lever|back lever/i,.75],[/dip/i,.75],[/push-up|planche/i,.45],[/inverted row|ring row|australian/i,.45],[/pistol|shrimp|dragon squat|sissy/i,.7],[/nordic|glute-ham|razor/i,.9],[/single-leg calf|stair calf|donkey calf/i,1],[/lunge|split squat|step-up|cossack|bodyweight squat|jump squat|wall sit/i,.35],[/bridge|frog pump|donkey kick|fire hydrant|hip airplane|clamshell/i,.3],[/back extension|hyperextension|superman/i,.35],[/handstand|pike/i,.6],[/crunch|plank|sit-up|leg raise|knee raise|toes-to-bar|v-up|hollow|dead bug|bird dog|l-sit|dragon flag|windshield|mountain|rollout|flutter|scissor|heel touch|toe touch|jackknife|stir the pot|body saw|bear plank|russian twist/i,.4]];
+const ADDED=/pull-up|chin-up|dip|muscle-up|push-up/i;   // weight typed = extra on top of bodyweight
+const ISO=/fly|crossover|pec deck|pullover|lateral raise|front raise|rear delt|reverse fly|face pull|y-raise|lu raise|bus driver|leg extension|leg curl|kickback|abduction|adduction|pull-apart|external rotation|internal rotation|straight-arm/i;
+const ISOM={chest:1.7,shoulders:1.7,quads:1.8,hamstrings:2.2,glutes:1.6,back:1.5,triceps:1.6};
+const FIX=[[/^(deadlift|sumo deadlift|deficit deadlift|axle deadlift)$/i,.55],[/trap bar deadlift/i,.5],[/snatch-grip deadlift/i,.65],[/rack pull|block pull/i,.45],[/single-leg leg press/i,.9],[/leg press/i,.45],[/close-grip bench/i,.5],[/jm press/i,.75],[/farmer|carry|walk|yoke/i,.3],[/pulldown/i,1.1],[/hack squat|pendulum|belt squat/i,.75],[/power clean|hang clean|^clean|clean and jerk|snatch|clean pull|snatch pull|high pull/i,1.6],[/jerk|thruster|push press/i,.75],[/hip thrust/i,1]];
+const PERHAND=/dumbbell|kettlebell|single-arm|arnold|hammer curl|concentration|zottman|spider curl|kroc|goblet|renegade|waiter|meadows/i;
+const MACH=/machine|smith|cable|pec deck|hammer strength|lever|leg extension|leg curl/i;
+function factor(n,m){for(const[r,f]of FIX)if(r.test(n))return f;let f=1;if(ISO.test(n))f*=ISOM[m]||1;if(PERHAND.test(n))f*=2.2;else if(MACH.test(n))f*=.85;return f}
+const bwShare=n=>{for(const[r,f]of BWX)if(r.test(n))return f;return 0};
+function tierOf(sc,n,gate){let t=0;for(let i=TIERS.length-1;i>=0;i--)if(sc>=TIERS[i].t){t=i;break}
+ for(const g of [6,5])if(t>=g&&n<gate[g])t=g-1;return t}
+function ranks(logs=S.logs){
+ const bw=curW()||75;const M={};MUSCLES.forEach(([k,l,sd])=>M[k]={k,l,S:sd,score:0,days:new Set(),best:null});
+ for(const d in logs)for(const x of logs[d].ex){const m=muscleOf(x.n);if(!m)continue;const o=M[m];const b=bwShare(x.n),f=factor(x.n,m),add=ADDED.test(x.n);let hit=false;
+  for(const st of x.sets){const w=+st[0]||0,r=Math.min(30,+st[1]||0);if(!w&&!r)continue;
+   let load;if(b&&(add||!w))load=bw*b+(add?w:0);else if(w)load=w*f;else continue;
+   hit=true;const reps=Math.max(1,r);const e1=load*(reps===1?1:1+reps/30);const sc=e1/bw/o.S;
+   if(sc>o.score){o.score=sc;o.best={n:x.n,d,s:st}}}
+  if(hit)o.days.add(d)}
+ const list=MUSCLES.map(([k])=>{const o=M[k];o.n=o.days.size;o.tier=o.n?tierOf(o.score,o.n,GATE):-1;return o});
+ const trained=list.filter(o=>o.n);
+ const avg=list.reduce((a,o)=>a+Math.min(o.score,1.15),0)/list.length;
+ const all={score:avg,n:Object.keys(logs).length,tier:trained.length?tierOf(avg,Object.keys(logs).length,GATE_ALL):-1};
+ return{M,list,all,bw,bwKnown:curW()!=null};
+}
+function nextInfo(o,gate){
+ if(o.tier<0)return'Log a set for this muscle to get ranked';
+ if(o.tier>=6)return'Top rank reached';
+ const nt=o.tier+1,need=gate[nt];
+ if(o.score>=TIERS[nt].t&&need&&o.n<need)return`Strong enough for ${TIERS[nt].n}: log ${need-o.n} more session${need-o.n===1?'':'s'} to unlock it`;
+ return`${Math.max(1,Math.round((TIERS[nt].t-o.score)*1000))} points to ${TIERS[nt].n}`;
+}
+const pct=o=>o.tier<0?0:o.tier>=6?100:Math.max(3,Math.min(100,(o.score-TIERS[o.tier].t)/(TIERS[o.tier+1].t-TIERS[o.tier].t)*100));
+const pts=o=>Math.round(Math.min(o.score,1.2)*1000);
+const gem=(t,sz=22)=>{const c=t<0?'var(--empty)':TIERS[t].c;return `<svg class="gem${t===6?' pw':''}" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 9 12 22 3 9Z" fill="${c}"/><path d="M3 9h18M12 2 7.5 9 12 22 16.5 9Z" fill="none" stroke="#ffffff70" stroke-width="1.2" stroke-linejoin="round"/></svg>`};
+const tname=t=>t<0?'Unranked':TIERS[t].n;
+function bodySVG(R){
+ const col=k=>{const o=R.M[k];return o.tier<0?'var(--empty)':TIERS[o.tier].c};
+ const cls=k=>`class="mu${R.M[k].tier===6?' pw':''}${S.msel===k?' on':''}" data-act="msel" data-m="${k}"`;
+ const E=(k,cx,cy,rx,ry,dx)=>`<ellipse ${cls(k)} fill="${col(k)}" cx="${cx+dx}" cy="${cy}" rx="${rx}" ry="${ry}"/><ellipse ${cls(k)} fill="${col(k)}" cx="${200-cx+dx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`;
+ const P=(k,d)=>`<path ${cls(k)} fill="${col(k)}" d="${d}"/>`;
+ const sil=dx=>`<g fill="var(--sil)" transform="translate(${dx} 0)"><ellipse cx="100" cy="30" rx="17" ry="21"/><rect x="91" y="46" width="18" height="18" rx="4"/>
+  <path d="M68 66Q100 58 132 66L148 82Q152 100 141 116L134 168Q130 188 122 194L78 194Q70 188 66 168L59 116Q48 100 52 82Z"/>
+  ${[52,148].map(x=>`<ellipse cx="${x}" cy="116" rx="12" ry="31"/>`).join('')}${[46,154].map(x=>`<ellipse cx="${x}" cy="167" rx="10" ry="26"/>`).join('')}${[43,157].map(x=>`<ellipse cx="${x}" cy="201" rx="7" ry="10"/>`).join('')}
+  ${[84,116].map(x=>`<ellipse cx="${x}" cy="238" rx="19" ry="50"/><ellipse cx="${x}" cy="291" rx="11" ry="9"/><ellipse cx="${x}" cy="322" rx="13" ry="34"/><ellipse cx="${x}" cy="360" rx="12" ry="6"/>`).join('')}</g>`;
+ const F=0,B=210;
+ const front=`${sil(F)}${P('traps','M90 60 74 70 93 73Z')}${P('traps','M110 60 126 70 107 73Z')}${E('shoulders',62,84,15,13,F)}
+  ${P('chest','M99 73C84 70 72 77 71 91C72 104 86 110 99 106Z')}${P('chest','M101 73C116 70 128 77 129 91C128 104 114 110 101 106Z')}
+  ${E('biceps',53,117,9,19,F)}${E('forearms',46,166,8,21,F)}
+  <rect ${cls('abs')} fill="${col('abs')}" x="88" y="111" width="24" height="56" rx="8"/>${P('abs','M79 113 86 115 86 160 80 150Z')}${P('abs','M121 113 114 115 114 160 120 150Z')}
+  <g stroke="var(--panel)" stroke-width="1.4" opacity=".55" pointer-events="none"><path d="M100 113v52M89 129h22M89 146h22"/></g>
+  ${E('quads',84,237,16,42,F)}${E('calves',84,320,9,26,F)}`;
+ const back=`${sil(B)}${P('traps',`M${B+100} 58 ${B+123} 72 ${B+108} 104 ${B+100} 109 ${B+92} 104 ${B+77} 72Z`)}${E('shoulders',62,84,15,13,B)}
+  ${P('back',`M${B+79} 74C${B+63} 92 ${B+64} 126 ${B+86} 148L${B+98} 148 ${B+98} 112 ${B+91} 105Z`)}${P('back',`M${B+121} 74C${B+137} 92 ${B+136} 126 ${B+114} 148L${B+102} 148 ${B+102} 112 ${B+109} 105Z`)}
+  <rect ${cls('back')} fill="${col('back')}" x="${B+91}" y="149" width="18" height="21" rx="6"/>
+  ${E('triceps',53,115,9,19,B)}${E('forearms',46,166,8,21,B)}${E('glutes',89,186,14,15,B)}${E('hamstrings',85,240,14,36,B)}${E('calves',85,318,12,27,B)}`;
+ return `<svg class="body" viewBox="0 0 410 384" role="img" aria-label="Body map coloured by muscle rank">${front}${back}
+  <text x="100" y="382" text-anchor="middle" font-size="12" fill="var(--mute)">Front</text><text x="310" y="382" text-anchor="middle" font-size="12" fill="var(--mute)">Back</text></svg>`;
+}
+function rankSection(){
+ const R=ranks(),a=R.all;
+ let det='';
+ if(S.msel&&R.M[S.msel]){const o=R.M[S.msel],u=o.best?exU(o.best.n):'kg';
+  const sug=LIB[M2CAT[o.k]].split('|').slice(0,4).join(' · ');
+  det=`<div class="mdet"><div class="row">${gem(o.tier,30)}<div class="sp"><b>${o.l}</b> · <span style="color:${o.tier<0?'var(--mute)':TIERS[o.tier].c};font-weight:700">${tname(o.tier)}</span><br><span class="mute sm">${o.n} session${o.n===1?'':'s'}${o.tier>=0?' · '+pts(o)+' points':''}</span></div><button class="ib" data-act="msel" data-m="" aria-label="Close">${IC.x}</button></div>
+  ${o.best?`<p class="sm" style="margin:10px 0 0">Best: <b>${esc(o.best.n)}</b> · ${esc(setTxt(o.best.s,u))} <span class="mute">(${esc(fmtDay(o.best.d))})</span></p>`:''}
+  <div class="tr" style="margin-top:10px"><i style="width:${pct(o)}%;--c:${o.tier<0?'var(--line)':TIERS[Math.min(6,o.tier+1)].c}"></i></div><p class="mute xs" style="margin:6px 0 0">${nextInfo(o,GATE)}</p>
+  <p class="mute xs" style="margin:6px 0 0">Train it with: ${esc(sug)}</p></div>`}
+ return `<div class="card rank-hero" style="--c:${a.tier<0?'var(--line)':TIERS[a.tier].c}">
+  <div class="row">${gem(a.tier,56)}<div class="sp"><span class="mute sm">Overall rank</span><div class="rk">${tname(a.tier)}</div><span class="mute sm">${a.tier<0?'Check in a workout to get ranked':pts(a)+' points · '+R.list.filter(o=>o.n).length+' of 12 muscles trained'}</span></div></div>
+  <div class="tr" style="margin-top:12px"><i style="width:${pct(a)}%;--c:${a.tier<0?'var(--line)':TIERS[Math.min(6,a.tier+1)].c}"></i></div>
+  <p class="mute xs" style="margin:6px 0 0">${nextInfo(a,GATE_ALL)}</p></div>
+ <div class="card" style="margin-top:12px">${bodySVG(R)}
+  <div class="tiers">${TIERS.map((t,i)=>`<span>${gem(i,14)}${t.n}</span>`).join('')}</div>${det}
+  ${R.bwKnown?'':'<p class="mute xs" style="margin:10px 0 0">Ranks use your bodyweight. Weigh in on the Check in tab for accurate ranks (75 kg is assumed for now).</p>'}</div>
+ <div class="card mlist" style="margin-top:12px">${R.list.slice().sort((x,y)=>y.score-x.score).map(o=>`<button class="mrow" data-act="msel" data-m="${o.k}">${gem(o.tier,20)}<span class="mn">${o.l}</span><span class="tr"><i style="width:${pct(o)}%;--c:${o.tier<0?'var(--line)':TIERS[o.tier].c}"></i></span><b style="color:${o.tier<0?'var(--mute)':TIERS[o.tier].c}">${tname(o.tier)}</b></button>`).join('')}</div>
+ <details class="how"><summary>How ranks work</summary><p>Each set you log becomes an estimated one-rep max (weight × reps, Epley formula), adjusted for the type of exercise: dumbbells count per hand, machines and isolation moves are scaled, and bodyweight moves like pull-ups and push-ups use your bodyweight. That number is compared with your own bodyweight and a strength standard for the muscle, so a lighter lifter can out-rank a heavier one.</p>
+ <p>Ranks go Iron, Bronze, Silver, Gold, Platinum, Diamond and Power. Diamond needs at least ${GATE[5]} sessions for that muscle and Power at least ${GATE[6]}, so one lucky day is not enough. Your overall rank is the average of all 12 muscles, untrained ones count as zero, and overall Diamond and Power need ${GATE_ALL[5]} and ${GATE_ALL[6]} check-ins.</p>
+ <p>Ranks are a motivation tool, not a medical or competition standard. Cardio and stretching do not count toward ranks.</p></details>`;
+}
+function vProgress(){return `<h1 style="margin-bottom:16px">Progress</h1>${rankSection()}<div class="lbl" style="margin-top:26px">Exercise progress</div>${exProgress()}`}
+function exProgress(){
  const names={};for(const d in S.logs)for(const x of S.logs[d].ex)if(x.sets.some(s=>s[0]!==''||s[1]!==''))names[x.n]=(names[x.n]||0)+1;
  const list=Object.keys(names).sort((a,b)=>names[b]-names[a]);
- if(!list.length)return `<h1 style="margin-bottom:16px">Progress</h1><div class="card empty"><h2>Nothing to chart yet</h2><p class="mute">Check in a workout with weights and reps. Every exercise you log gets its own progress chart here.</p><button class="btn" data-act="tab" data-t="today">Log a workout</button></div>`;
+ if(!list.length)return `<div class="card empty"><h2>Nothing to chart yet</h2><p class="mute">Check in a workout with weights and reps. Every exercise you log gets its own progress chart here.</p><button class="btn" data-act="tab" data-t="today">Log a workout</button></div>`;
  if(!S.prog||!names[S.prog])S.prog=list[0];
  const h=exHistory(S.prog);const last=h[h.length-1];
  const pr=h.reduce((a,b)=>b.top>a.top?b:a,h[0]);const be=h.reduce((a,b)=>b.e1>a.e1?b:a,h[0]);
@@ -612,8 +725,7 @@ function vProgress(){
  const hasW=h.some(x=>x.top>0);
  if(!hasW&&S.metric!=='reps')S.metric='reps';
  const u=exU(S.prog);
- return `<h1 style="margin-bottom:16px">Progress</h1>
- <div class="row"><select class="f sp" id="progsel" aria-label="Exercise">${list.map(n=>`<option ${n===S.prog?'selected':''} value="${esc(n)}">${esc(n)} (${names[n]})</option>`).join('')}</select>
+ return `<div class="row"><select class="f sp" id="progsel" aria-label="Exercise">${list.map(n=>`<option ${n===S.prog?'selected':''} value="${esc(n)}">${esc(n)} (${names[n]})</option>`).join('')}</select>
  <div class="useg big" role="group" aria-label="Weight unit">${['kg','lb'].map(k=>`<button class="${u===k?'on':''}" data-act="exunit" data-n="${esc(S.prog)}" data-v="${k}" aria-pressed="${u===k}">${k}</button>`).join('')}</div></div>
  <div class="big4">
   <div class="stat hot"><b>${hasW?toU(pr.top,u):Math.max(...h.map(x=>x.reps))}</b><span>${hasW?'best '+u:'best total reps'}</span></div>
@@ -789,8 +901,9 @@ const A={
  start:b=>startWorkout(b.dataset.id),
  discard:()=>{S.draft=null;render()},
  checkin:()=>{const e=S.draft;if(!e)return;e.ex.forEach(x=>x.sets=x.sets.filter(s=>s[0]!==''||s[1]!==''));
-  S.logs[S.date]={r:e.r,note:e.note||'',ex:e.ex,t:Date.now()};S.draft=null;saveLog(S.date);
-  const st=streaks();toast(st.cur>1&&S.date===today()?`Checked in. ${st.cur} days in a row!`:'Checked in!');render()},
+  const before=ranks();S.logs[S.date]={r:e.r,note:e.note||'',ex:e.ex,t:Date.now()};S.draft=null;saveLog(S.date);const after=ranks();
+  const up=after.all.tier>before.all.tier?`Overall rank up: ${TIERS[after.all.tier].n}!`:(()=>{const o=after.list.find(o=>o.tier>before.M[o.k].tier);return o?`${o.l} ranked up to ${TIERS[o.tier].n}!`:''})();
+  const st=streaks();toast(up||(st.cur>1&&S.date===today()?`Checked in. ${st.cur} days in a row!`:'Checked in!'));render()},
  uncheck:()=>{S.confirm={title:'Remove this check-in?',text:'The workout for '+fmtDay(S.date)+' and its sets will be deleted.',yes:'Remove',run:()=>{delete S.logs[S.date];saveLog(S.date);closeSheet();render()}};openSheet('confirm')},
  confirmyes:()=>{S.confirm&&S.confirm.run()},
  chgroutine:()=>openSheet('routinepick'),
@@ -834,6 +947,7 @@ const A={
  export:async()=>{const data=JSON.stringify({account:{username:S.u,routines:S.acct.routines,custom:S.acct.custom,settings:S.acct.settings},body:S.acct.body,goal:S.acct.goal||null,logs:S.logs,weights:S.wt},null,1);
   try{await navigator.clipboard.writeText(data);toast('Copied to clipboard')}catch(e){toast('Copy was blocked by the browser')}},
  logout:()=>logout(),
+ msel:b=>{S.msel=b.dataset.m||null;const y=scrollY;render();scrollTo(0,y)},
  exunit:b=>{const n=b.dataset.n,v=b.dataset.v;S.acct.exUnit=S.acct.exUnit||{};if(exU(n)===v)return;
   if(v===liftU())delete S.acct.exUnit[n];else S.acct.exUnit[n]=v;saveAcct();render();toast(n+' now in '+v)},
  liftunit:b=>{S.acct.settings.lift=b.dataset.v;saveAcct();renderSheet();render()},
